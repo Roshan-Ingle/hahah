@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full w-full overflow-hidden select-none">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Static - Mobile Publisher</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Clean Developer UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&display=swap" rel="stylesheet">
+    <!-- Lucide Icon Pack -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Block Native Scrolling & Text Selection overall */
+        body, html {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Geist', sans-serif;
+            background-color: #09090b; /* Zinc 950 */
+        }
+        .font-mono {
+            font-family: 'Geist Mono', monospace;
+        }
+        /* Enable specific text interaction for input fields */
+        input, textarea {
+            user-select: text !important;
+            -webkit-user-select: text !important;
+        }
+        /* Smooth custom slide-up and drop transitions */
+        .bottom-sheet {
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-0 sm:p-4 bg-zinc-950">
+
+    <!-- Mobile Device Container Viewport -->
+    <div class="relative w-full h-full sm:max-w-[420px] sm:h-[840px] bg-zinc-950 sm:rounded-[36px] sm:border-[8px] sm:border-zinc-800 sm:shadow-2xl overflow-hidden flex flex-col">
+        
+        <!-- Header -->
+        <header class="bg-zinc-900 border-b border-zinc-800/60 py-4 px-5 shrink-0 z-20 safe-top">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-md bg-white flex items-center justify-center text-zinc-950">
+                        <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                    </div>
+                    <span class="font-bold text-xs tracking-tight text-white uppercase font-mono">Static Web</span>
+                </div>
+                <!-- Mini Logged In Indicator -->
+                <div id="status-tag" class="hidden items-center gap-1.5 text-[10px] bg-zinc-800/50 border border-zinc-700/50 px-2.5 py-1 rounded-full text-zinc-300">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="header-username" class="font-mono"></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic Page Display Viewport -->
+        <div class="flex-1 relative overflow-hidden">
+
+            <!-- PAGE 1: Enter GitHub PAT -->
+            <div id="page-1" class="absolute inset-0 flex flex-col justify-between p-6 bg-zinc-950 z-10 transition-opacity duration-300">
+                <div class="flex-1 flex flex-col justify-center items-center text-center">
+                    <div class="w-12 h-12 bg-zinc-900 border border-zinc-800 rounded-2xl flex items-center justify-center mb-6 shadow-md">
+                        <i data-lucide="key-round" class="w-6 h-6 text-zinc-400"></i>
+                    </div>
+                    <h2 class="text-lg font-bold text-white tracking-tight">Connect Developer Account</h2>
+                    <p class="text-xs text-zinc-500 mt-2 mb-8 leading-relaxed max-w-xs">Pasting a classic or fine-grained GitHub Personal Access Token is required to configure repositories on your behalf.</p>
+                    
+                    <div class="w-full text-left space-y-2">
+                        <label class="block text-[10px] font-mono uppercase tracking-widest text-zinc-500">Access Token</label>
+                        <input type="password" id="pat-input" placeholder="ghp_..." class="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-xl focus:outline-none focus:border-zinc-700 text-sm font-mono text-white placeholder:text-zinc-700 transition-colors shadow-inner">
+                    </div>
+                </div>
+
+                <div class="shrink-0 pt-4">
+                    <button onclick="handleLogin()" id="btn-login" class="w-full py-3.5 bg-white text-zinc-950 rounded-xl hover:bg-zinc-100 active:scale-[0.98] transition font-bold text-xs flex items-center justify-center gap-2">
+                        <span>Continue to Workspace</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PAGE 2: Workspace Explorer -->
+            <div id="page-2" class="hidden absolute inset-0 flex flex-col bg-zinc-950 z-10 transition-opacity duration-300">
+                <!-- Directory Navigation Breadcrumbs -->
+                <div class="px-5 py-3 border-b border-zinc-900 bg-zinc-900/40 shrink-0 flex items-center gap-2 text-xs font-mono">
+                    <button id="btn-back" onclick="navigateUp()" class="hidden p-1 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded text-zinc-400 active:scale-[0.95] transition">
+                        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <div class="flex items-center gap-1 overflow-hidden truncate">
+                        <span class="text-zinc-600">/</span>
+                        <span id="current-dir-display" class="text-zinc-300 truncate">root</span>
+                    </div>
+                </div>
+
+                <!-- Action Toolbar Panel -->
+                <div class="p-4 border-b border-zinc-900/80 bg-zinc-950 shrink-0 flex gap-2">
+                    <button onclick="triggerFilePicker()" class="flex-1 py-2.5 border border-zinc-800 rounded-xl text-zinc-400 hover:text-white bg-zinc-900/30 hover:bg-zinc-900 active:scale-[0.97] transition flex items-center justify-center gap-2 text-[11px] font-bold">
+                        <i data-lucide="file-up" class="w-4 h-4"></i>
+                        <span>Upload File</span>
+                    </button>
+                    <input type="file" id="local-file-picker" multiple class="hidden" onchange="handleFileUpload(event)">
+                    
+                    <button onclick="openPrompt('folder')" class="py-2.5 px-3 border border-zinc-800 rounded-xl text-zinc-400 hover:text-white bg-zinc-900/30 hover:bg-zinc-900 active:scale-[0.97] transition flex items-center justify-center gap-1.5 text-[11px] font-bold">
+                        <i data-lucide="folder-plus" class="w-4 h-4"></i>
+                        <span>Folder</span>
+                    </button>
+                    <button onclick="openPrompt('file')" class="py-2.5 px-3 border border-zinc-800 rounded-xl text-zinc-400 hover:text-white bg-zinc-900/30 hover:bg-zinc-900 active:scale-[0.97] transition flex items-center justify-center gap-1.5 text-[11px] font-bold">
+                        <i data-lucide="file-plus" class="w-4 h-4"></i>
+                        <span>File</span>
+                    </button>
+                </div>
+
+                <!-- Scrollable File Explorer Window inside fixed container -->
+                <div class="flex-1 overflow-y-auto px-5 py-4 space-y-2">
+                    <!-- Directory list containers -->
+                    <div id="file-explorer" class="space-y-1.5">
+                        <!-- Populated dynamic list -->
+                    </div>
+
+                    <!-- Directory Empty State -->
+                    <div id="explorer-empty" class="hidden py-16 text-center">
+                        <i data-lucide="box" class="w-8 h-8 text-zinc-700 mx-auto mb-3"></i>
+                        <p class="text-xs font-semibold text-zinc-400">Empty Workspace</p>
+                        <p class="text-[10px] text-zinc-600 mt-1 max-w-[200px] mx-auto">Create directories, code files, or upload local templates to initialize your static website.</p>
+                    </div>
+                </div>
+
+                <!-- Global Deploy Launcher Bar -->
+                <div class="p-5 border-t border-zinc-900 bg-zinc-950 shrink-0">
+                    <button onclick="openDeployDrawer()" class="w-full py-4 bg-white text-zinc-950 hover:bg-zinc-100 active:scale-[0.98] transition font-bold text-xs flex items-center justify-center gap-2 shadow-lg">
+                        <i data-lucide="cloud-lightning" class="w-4 h-4 text-zinc-950"></i>
+                        <span>Publish Site to GitHub Pages</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PAGE 3: Deployment Result Page -->
+            <div id="page-3" class="hidden absolute inset-0 flex flex-col justify-between p-6 bg-zinc-950 z-10 transition-opacity duration-300">
+                <div class="flex-1 flex flex-col justify-center items-center text-center">
+                    <div class="w-14 h-14 bg-zinc-900 border border-zinc-800 rounded-2xl flex items-center justify-center mb-6 shadow-md">
+                        <i data-lucide="party-popper" class="w-7 h-7 text-emerald-400"></i>
+                    </div>
+                    <h2 class="text-lg font-bold text-white tracking-tight">Deployment Complete!</h2>
+                    <p class="text-xs text-zinc-500 mt-2 mb-8 leading-relaxed max-w-xs">Your files are pushed and GitHub Pages hosting activation is queued. Initial hosting takes about a minute to index globally.</p>
+                    
+                    <!-- Web Address Output Link Card -->
+                    <div class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between text-left shadow-sm">
+                        <div class="truncate mr-3">
+                            <span class="block text-[9px] font-mono font-bold text-zinc-500 uppercase tracking-widest mb-1">Live Endpoint URL</span>
+                            <a id="success-url" href="#" target="_blank" class="text-white hover:underline text-xs font-semibold font-mono truncate block">https://site-address</a>
+                        </div>
+                        <button onclick="copyToClipboard()" class="p-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-colors">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Footer Operations action buttons -->
+                <div class="grid grid-cols-2 gap-3 shrink-0 pt-4">
+                    <a id="success-repo" href="#" target="_blank" class="py-3.5 border border-zinc-800 bg-zinc-900/40 text-zinc-300 hover:text-white hover:bg-zinc-900 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                        <i data-lucide="github" class="w-4 h-4"></i>
+                        <span>Source</span>
+                    </a>
+                    <button onclick="returnToWorkspace()" class="py-3.5 bg-white text-zinc-950 hover:bg-zinc-100 rounded-xl font-bold text-xs">
+                        Back to Files
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RE-USEABLE DRAWER INTERFACES (Sliding Bottom Sheets Overlay) -->
+        
+        <!-- Backdrop Shadow Overlay Layer -->
+        <div id="backdrop" onclick="closeAllDrawers()" class="hidden absolute inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity duration-300"></div>
+
+        <!-- SHEET A: Inline Action Prompt (Create Folder / Create File / Prompt Entry) -->
+        <div id="prompt-sheet" class="bottom-sheet fixed sm:absolute bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 rounded-t-[28px] p-6 z-50 transform translate-y-full transition-transform duration-300">
+            <!-- Pull Bar Indicator -->
+            <div class="w-12 h-1 bg-zinc-800 rounded-full mx-auto mb-5"></div>
+            
+            <h3 id="prompt-title" class="text-sm font-bold text-white tracking-tight mb-2">Create File</h3>
+            <p id="prompt-desc" class="text-[10px] text-zinc-500 mb-5 leading-normal">Enter directory names inside the root workspace.</p>
+            
+            <div class="space-y-4">
+                <input type="text" id="prompt-input" class="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl focus:outline-none focus:border-zinc-700 text-sm font-mono text-white placeholder:text-zinc-800 shadow-inner">
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="closeAllDrawers()" class="py-3.5 border border-zinc-800 rounded-xl text-zinc-400 font-bold text-xs">Cancel</button>
+                    <button onclick="submitPrompt()" class="py-3.5 bg-white text-zinc-950 rounded-xl font-bold text-xs">Confirm</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SHEET B: File Actions (Rename / Delete File Bottom sheet) -->
+        <div id="file-sheet" class="bottom-sheet fixed sm:absolute bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 rounded-t-[28px] p-6 z-50 transform translate-y-full transition-transform duration-300">
+            <div class="w-12 h-1 bg-zinc-800 rounded-full mx-auto mb-5"></div>
+            
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 bg-zinc-950 border border-zinc-800 rounded-xl flex items-center justify-center text-zinc-400">
+                    <i id="file-sheet-icon" data-lucide="file" class="w-5 h-5"></i>
+                </div>
+                <div class="overflow-hidden">
+                    <h3 id="file-sheet-name" class="text-xs font-mono font-bold text-white truncate">index.html</h3>
+                    <p class="text-[9px] text-zinc-500 uppercase tracking-widest mt-0.5">Edit Staged Resource</p>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <!-- Action Row: Rename -->
+                <button onclick="triggerRename()" class="w-full py-3.5 bg-zinc-950 border border-zinc-800 text-zinc-300 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    <span>Rename File</span>
+                </button>
+                <!-- Action Row: Delete -->
+                <button onclick="triggerDelete()" class="w-full py-3.5 border border-rose-950 bg-rose-950/20 text-rose-400 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>Delete Resource</span>
+                </button>
+                <!-- Close Button -->
+                <button onclick="closeAllDrawers()" class="w-full py-3 border border-zinc-800 text-zinc-500 rounded-xl text-xs font-bold">Cancel</button>
+            </div>
+        </div>
+
+        <!-- SHEET C: Deploy Confirmation and Name Sheet -->
+        <div id="deploy-sheet" class="bottom-sheet fixed sm:absolute bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 rounded-t-[28px] p-6 z-50 transform translate-y-full transition-transform duration-300">
+            <div class="w-12 h-1 bg-zinc-800 rounded-full mx-auto mb-5"></div>
+            
+            <h3 class="text-sm font-bold text-white tracking-tight mb-2">Publish Project Website</h3>
+            <p class="text-[10px] text-zinc-500 mb-5 leading-normal">Assign a valid directory title on your GitHub profile. If the target repository doesn't exist, we will compile and set up a new public site workspace.</p>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[9px] font-mono uppercase tracking-widest text-zinc-500 mb-1.5">Repository / Project Directory</label>
+                    <input type="text" id="deploy-repo-input" placeholder="my-mobile-site" class="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl focus:outline-none focus:border-zinc-700 text-sm font-mono text-white placeholder:text-zinc-800 shadow-inner">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="closeAllDrawers()" class="py-3.5 border border-zinc-800 rounded-xl text-zinc-400 font-bold text-xs">Cancel</button>
+                    <button onclick="submitDeployment()" class="py-3.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Confirm Publish</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SHEET D: Deployment Loading Status Screen -->
+        <div id="loader-sheet" class="bottom-sheet fixed sm:absolute bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 rounded-t-[28px] p-8 z-50 transform translate-y-full transition-transform duration-300">
+            <div class="flex flex-col items-center text-center">
+                <!-- Loader Micro Indicator -->
+                <div class="relative w-12 h-12 flex items-center justify-center mb-6">
+                    <div class="absolute inset-0 border-4 border-zinc-800 rounded-full"></div>
+                    <div class="absolute inset-0 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
+                </div>
+                <h3 class="text-sm font-bold text-white tracking-tight mb-1">Building on GitHub Pages</h3>
+                <p id="deploy-step-msg" class="text-[10px] text-zinc-500 font-mono tracking-wider">Configuring secure API pipeline...</p>
+                
+                <div id="deploy-micro-logs" class="w-full mt-6 p-3 bg-zinc-950 border border-zinc-800 rounded-xl text-left text-[9px] font-mono text-zinc-600 space-y-1.5 h-28 overflow-y-auto">
+                    <!-- Progress logs appear dynamically -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Core Operations Controller Script -->
+    <script>
+        // Reactive Application state
+        let appState = {
+            pat: localStorage.getItem('gh_pat') || '',
+            username: localStorage.getItem('gh_username') || '',
+            siteName: '',
+            files: [], // Clean workspace initial configuration state
+            currentPath: '', // Tracks directories nested hierarchy natively
+            activeDrawer: null,
+            activePromptType: null, // "file" or "folder" or "rename"
+            selectedFileIdxForAction: -1
+        };
+
+        // Bootstrap environment on startup
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            if (appState.pat && appState.username) {
+                updateUserBadge();
+                transitionPage(2);
+            } else {
+                transitionPage(1);
+            }
+        });
+
+        // Dynamic page transitions
+        function transitionPage(pageId) {
+            document.getElementById('page-1').classList.add('hidden');
+            document.getElementById('page-2').classList.add('hidden');
+            document.getElementById('page-3').classList.add('hidden');
+
+            document.getElementById(`page-${pageId}`).classList.remove('hidden');
+            if (pageId === 2) {
+                renderFiles();
+            }
+        }
+
+        // Global GitHub Token fetch interface wrapper
+        async function ghApi(url, options = {}) {
+            options.headers = {
+                'Authorization': `token ${appState.pat}`,
+                'Accept': 'application/vnd.github+json',
+                ...options.headers
+            };
+            return fetch(`https://api.github.com${url}`, options);
+        }
+
+        function updateUserBadge() {
+            const badge = document.getElementById('status-tag');
+            const userTag = document.getElementById('header-username');
+            if (appState.username) {
+                badge.classList.remove('hidden');
+                badge.classList.add('flex');
+                userTag.innerText = appState.username;
+            } else {
+                badge.classList.remove('flex');
+                badge.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        // Drawer controllers
+        function openDrawer(drawerId) {
+            closeAllDrawers();
+            const drawer = document.getElementById(drawerId);
+            const backdrop = document.getElementById('backdrop');
+
+            backdrop.classList.remove('hidden');
+            // Give layout a cycle to initialize transition classes
+            setTimeout(() => {
+                drawer.classList.remove('translate-y-full');
+                appState.activeDrawer = drawerId;
+            }, 10);
+        }
+
+        function closeAllDrawers() {
+            const drawers = document.querySelectorAll('.bottom-sheet');
+            drawers.forEach(dr => dr.classList.add('translate-y-full'));
+            document.getElementById('backdrop').classList.add('hidden');
+            appState.activeDrawer = null;
+        }
+
+        // PAGE 1 Actions
+        async function handleLogin() {
+            const tokenInput = document.getElementById('pat-input').value.trim();
+            if (!tokenInput) {
+                alert("Paste a valid access token first.");
+                return;
+            }
+            const btn = document.getElementById('btn-login');
+            btn.disabled = true;
+            btn.innerHTML = 'Authorizing connection...';
+
+            try {
+                const res = await fetch('https://api.github.com/user', {
+                    headers: { 'Authorization': `token ${tokenInput}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    appState.pat = tokenInput;
+                    appState.username = data.login;
+                    localStorage.setItem('gh_pat', tokenInput);
+                    localStorage.setItem('gh_username', data.login);
+                    updateUserBadge();
+                    transitionPage(2);
+                } else {
+                    alert("Unauthorized. Make sure token permissions are properly set.");
+                }
+            } catch (err) {
+                alert("Network communication issue. Try again.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Continue to Workspace</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+                lucide.createIcons();
+            }
+        }
+
+        // PAGE 2 File Directory Engine logic
+        function parseCurrentDirectoryContents() {
+            const folders = new Set();
+            const files = [];
+
+            appState.files.forEach((file, index) => {
+                if (file.path.startsWith(appState.currentPath)) {
+                    const relative = file.path.substring(appState.currentPath.length);
+                    const segments = relative.split('/');
+
+                    if (segments.length > 1) {
+                        // Nested file directory element detected
+                        folders.add(segments[0]);
+                    } else {
+                        // Element is direct root leaf relative to current location
+                        if (segments[0] !== '.gitkeep') {
+                            files.push({ ...file, index });
+                        }
+                    }
+                }
+            });
+
+            return {
+                folders: Array.from(folders),
+                files: files
+            };
+        }
+
+        function renderFiles() {
+            const explorer = document.getElementById('file-explorer');
+            const emptyNotice = document.getElementById('explorer-empty');
+            explorer.innerHTML = '';
+
+            // Render navigation back button context
+            const backBtn = document.getElementById('btn-back');
+            const dirLabel = document.getElementById('current-dir-display');
+            if (appState.currentPath === "") {
+                backBtn.classList.add('hidden');
+                dirLabel.innerText = "root";
+            } else {
+                backBtn.classList.remove('hidden');
+                dirLabel.innerText = appState.currentPath.slice(0, -1);
+            }
+
+            const parsed = parseCurrentDirectoryContents();
+
+            if (parsed.folders.length === 0 && parsed.files.length === 0) {
+                emptyNotice.classList.remove('hidden');
+                return;
+            }
+            emptyNotice.classList.add('hidden');
+
+            // 1. Directory list output
+            parsed.folders.forEach(folder => {
+                const row = document.createElement('div');
+                row.className = "flex justify-between items-center px-4 py-3 border border-zinc-900 rounded-xl bg-zinc-900/30 hover:bg-zinc-900/50 active:scale-[0.99] transition cursor-pointer text-xs text-white font-semibold";
+                row.onclick = () => navigateInto(folder);
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 truncate">
+                        <i data-lucide="folder" class="w-4 h-4 text-zinc-500 fill-zinc-500/10"></i>
+                        <span class="truncate font-mono">${folder}</span>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-700"></i>
+                `;
+                explorer.appendChild(row);
+            });
+
+            // 2. Leaf file nodes output
+            parsed.files.forEach(file => {
+                const row = document.createElement('div');
+                row.className = "flex justify-between items-center px-4 py-3 border border-zinc-900 rounded-xl bg-zinc-900/30 hover:bg-zinc-900/50 active:scale-[0.99] transition cursor-pointer text-xs text-zinc-300";
+                row.onclick = () => openFileActions(file.index);
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 truncate flex-1 mr-2">
+                        <i data-lucide="file" class="w-4 h-4 text-zinc-500"></i>
+                        <span class="truncate font-mono">${file.path.split('/').pop()}</span>
+                    </div>
+                    <i data-lucide="more-horizontal" class="w-3.5 h-3.5 text-zinc-700"></i>
+                `;
+                explorer.appendChild(row);
+            });
+
+            lucide.createIcons();
+        }
+
+        function navigateInto(folderName) {
+            appState.currentPath += folderName + "/";
+            renderFiles();
+        }
+
+        function navigateUp() {
+            if (appState.currentPath === "") return;
+            const segments = appState.currentPath.split('/').filter(Boolean);
+            segments.pop();
+            appState.currentPath = segments.length ? segments.join('/') + '/' : '';
+            renderFiles();
+        }
+
+        // Dialog handling utilities
+        function openPrompt(type) {
+            appState.activePromptType = type;
+            const title = document.getElementById('prompt-title');
+            const desc = document.getElementById('prompt-desc');
+            const input = document.getElementById('prompt-input');
+
+            input.value = '';
+
+            if (type === 'file') {
+                title.innerText = "Create Code File";
+                desc.innerText = "Specify resource identity (e.g. index.html or styles.css) inside current scope directory.";
+                input.placeholder = "index.html";
+            } else if (type === 'folder') {
+                title.innerText = "Create Directory Folder";
+                desc.innerText = "Specify sub-folder structures inside active workspace directory.";
+                input.placeholder = "assets";
+            } else if (type === 'rename') {
+                title.innerText = "Rename File Resource";
+                desc.innerText = "Modify path strings of local files inside our repository manager config.";
+                const activeFile = appState.files[appState.selectedFileIdxForAction];
+                input.value = activeFile.path.split('/').pop();
+            }
+
+            openDrawer('prompt-sheet');
+            // Shift execution context to input focus
+            setTimeout(() => input.focus(), 150);
+        }
+
+        function submitPrompt() {
+            const val = document.getElementById('prompt-input').value.trim();
+            if (!val) {
+                alert("Valid parameter string entries are required.");
+                return;
+            }
+
+            if (appState.activePromptType === 'file') {
+                const path = appState.currentPath + val;
+                if (appState.files.some(f => f.path.toLowerCase() === path.toLowerCase())) {
+                    alert("A resource with matching paths exists.");
+                    return;
+                }
+                appState.files.push({ path, content: '', isBinary: false });
+            } 
+            else if (appState.activePromptType === 'folder') {
+                // Directories require temporary placeholders so empty trees persist inside github
+                const path = appState.currentPath + val + "/.gitkeep";
+                if (appState.files.some(f => f.path.toLowerCase() === path.toLowerCase())) {
+                    alert("A matching folder prefix exists.");
+                    return;
+                }
+                appState.files.push({ path, content: '', isBinary: false });
+            } 
+            else if (appState.activePromptType === 'rename') {
+                const idx = appState.selectedFileIdxForAction;
+                const pathSegments = appState.files[idx].path.split('/');
+                pathSegments.pop(); // Drop original filename
+                pathSegments.push(val); // Push newly specified filename
+                
+                const newPath = pathSegments.join('/');
+                if (appState.files.some((f, i) => i !== idx && f.path.toLowerCase() === newPath.toLowerCase())) {
+                    alert("Target path conflicts with another existing system file.");
+                    return;
+                }
+                appState.files[idx].path = newPath;
+            }
+
+            closeAllDrawers();
+            renderFiles();
+        }
+
+        // File Operations Sheet Controllers
+        function openFileActions(index) {
+            appState.selectedFileIdxForAction = index;
+            const file = appState.files[index];
+            const name = file.path.split('/').pop();
+
+            document.getElementById('file-sheet-name').innerText = name;
+            
+            // Adjust drawer icon based on format structures
+            const icon = document.getElementById('file-sheet-icon');
+            if (name.endsWith('.html')) {
+                icon.setAttribute('data-lucide', 'file-code');
+            } else {
+                icon.setAttribute('data-lucide', 'file');
+            }
+            
+            openDrawer('file-sheet');
+            lucide.createIcons();
+        }
+
+        function triggerRename() {
+            openPrompt('rename');
+        }
+
+        function triggerDelete() {
+            if (confirm("Permanently discard this staged asset?")) {
+                appState.files.splice(appState.selectedFileIdxForAction, 1);
+                closeAllDrawers();
+                renderFiles();
+            }
+        }
+
+        // Local Device File Upload Processor
+        function triggerFilePicker() {
+            document.getElementById('local-file-picker').click();
+        }
+
+        function handleFileUpload(event) {
+            const filesSelected = event.target.files;
+            if (!filesSelected.length) return;
+
+            for (let file of filesSelected) {
+                const isText = file.type.startsWith('text/') || 
+                               file.name.endsWith('.html') || 
+                               file.name.endsWith('.css') || 
+                               file.name.endsWith('.js') || 
+                               file.name.endsWith('.json') || 
+                               file.name.endsWith('.md');
+                
+                const reader = new FileReader();
+                if (isText) {
+                    reader.readAsText(file);
+                    reader.onload = () => {
+                        appState.files.push({
+                            path: appState.currentPath + file.name,
+                            content: reader.result,
+                            isBinary: false
+                        });
+                        renderFiles();
+                    };
+                } else {
+                    reader.readAsDataURL(file);
+                    reader.onload = () => {
+                        const base64 = reader.result.split(',')[1];
+                        appState.files.push({
+                            path: appState.currentPath + file.name,
+                            content: base64,
+                            isBinary: true
+                        });
+                        renderFiles();
+                    };
+                }
+            }
+            event.target.value = '';
+        }
+
+        // PAGE 3 Deploy Flow controllers
+        function openDeployDrawer() {
+            if (appState.files.length === 0) {
+                alert("Add or upload project files before deploying.");
+                return;
+            }
+            // Populate defaults on configuration drawer
+            const input = document.getElementById('deploy-repo-input');
+            input.value = appState.siteName || 'my-mobile-site';
+            openDrawer('deploy-sheet');
+        }
+
+        function addDeployLog(msg, type = 'info') {
+            const container = document.getElementById('deploy-micro-logs');
+            const line = document.createElement('div');
+            line.className = type === 'error' ? 'text-rose-500' : 'text-zinc-500';
+            line.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            container.appendChild(line);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function submitDeployment() {
+            const rawName = document.getElementById('deploy-repo-input').value.trim();
+            const cleanName = rawName.toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+            if (!cleanName) {
+                alert("Site names require alphanumeric elements.");
+                return;
+            }
+            appState.siteName = cleanName;
+
+            // Trigger progress screens
+            openDrawer('loader-sheet');
+            const statusLabel = document.getElementById('deploy-step-msg');
+            const logsBox = document.getElementById('deploy-micro-logs');
+            logsBox.innerHTML = '';
+
+            addDeployLog("Connecting to secure GitHub pipelines...");
+
+            const owner = appState.username;
+            const repo = appState.siteName;
+
+            try {
+                // 1. Repo parameters validation
+                statusLabel.innerText = "Configuring project repository...";
+                addDeployLog(`Checking target directory structure: 'github.com/${owner}/${repo}'...`);
+                
+                const verifyRepo = await ghApi(`/repos/${owner}/${repo}`);
+                
+                if (!verifyRepo.ok) {
+                    addDeployLog("Directory targets missing on profile. Starting instantiation...");
+                    const initRes = await ghApi(`/user/repos`, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            name: repo,
+                            private: false,
+                            auto_init: true
+                        })
+                    });
+                    if (!initRes.ok) {
+                        throw new Error("Initiation failed. Check workspace permissions.");
+                    }
+                    addDeployLog("Direct repo generation complete.");
+                    // Hold process briefly to allow GitHub's database to sync
+                    await new Promise(r => setTimeout(r, 2000));
+                } else {
+                    addDeployLog("Matching workspace folder target located on profile.");
+                }
+
+                // Identify master vs main branch configurations
+                const repoDataRes = await ghApi(`/repos/${owner}/${repo}`);
+                const repoData = await repoDataRes.json();
+                const branch = repoData.default_branch || 'main';
+
+                // 2. Commit file buffers
+                for (let file of appState.files) {
+                    statusLabel.innerText = `Pushing ${file.path.split('/').pop()}...`;
+                    addDeployLog(`Processing staging push actions for file: '${file.path}'`);
+
+                    let base64 = file.isBinary 
+                        ? file.content 
+                        : btoa(unescape(encodeURIComponent(file.content)));
+
+                    let sha = null;
+                    const checkFile = await ghApi(`/repos/${owner}/${repo}/contents/${file.path}?ref=${branch}`);
+                    if (checkFile.ok) {
+                        const fileDetails = await checkFile.json();
+                        sha = fileDetails.sha;
+                        addDeployLog(`Patch version matched for file (SHA: ${sha.slice(0, 8)}). Overwriting contents...`);
+                    }
+
+                    const body = {
+                        message: `Upload ${file.path} via mobile developer dashboard`,
+                        content: base64,
+                        branch: branch
+                    };
+                    if (sha) body.sha = sha;
+
+                    const pushRes = await ghApi(`/repos/${owner}/${repo}/contents/${file.path}`, {
+                        method: 'PUT',
+                        body: JSON.stringify(body)
+                    });
+
+                    if (!pushRes.ok) {
+                        throw new Error(`Write operation failed: ${file.path}`);
+                    }
+                    addDeployLog(`Sync complete: ${file.path}`);
+                }
+
+                // 3. Enabling pages hosting
+                statusLabel.innerText = "Activating Pages routing...";
+                addDeployLog("Linking virtual domain to default tracking branches...");
+                
+                const pagesRes = await ghApi(`/repos/${owner}/${repo}/pages`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        source: {
+                            branch: branch,
+                            path: '/'
+                        }
+                    })
+                });
+
+                if (pagesRes.status === 409) {
+                    addDeployLog("GitHub Pages active. Skipped activation configurations.");
+                } else if (!pagesRes.ok) {
+                    addDeployLog("Caution: Web hook binding returned non-200 state. Validate settings natively inside repository panels.", "error");
+                } else {
+                    addDeployLog("Hosting active on repository.");
+                }
+
+                // Compile output links
+                let targetUrl = `https://${owner}.github.io/${repo}/`;
+                if (repo.toLowerCase() === `${owner.toLowerCase()}.github.io`) {
+                    targetUrl = `https://${owner}.github.io/`;
+                }
+
+                document.getElementById('success-url').href = targetUrl;
+                document.getElementById('success-url').innerText = targetUrl;
+                document.getElementById('success-repo').href = `https://github.com/${owner}/${repo}`;
+
+                closeAllDrawers();
+                transitionPage(3);
+
+            } catch (err) {
+                addDeployLog(`Runtime exception: ${err.message}`, 'error');
+                alert(`Pipeline stopped: ${err.message}`);
+                closeAllDrawers();
+            }
+        }
+
+        function returnToWorkspace() {
+            transitionPage(2);
+        }
+
+        // Shared mobile workspace handlers
+        function copyToClipboard() {
+            const urlText = document.getElementById('success-url').innerText;
+            navigator.clipboard.writeText(urlText).then(() => {
+                alert("Site link successfully copied to your clipboard.");
+            });
+        }
+
+        function logout() {
+            localStorage.clear();
+            appState.pat = '';
+            appState.username = '';
+            updateUserBadge();
+            transitionPage(1);
+        }
+    </script>
+</body>
+</html>
